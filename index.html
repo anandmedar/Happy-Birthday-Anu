@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Birthday Surprise | Ultra Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,600;1,400&family=Inter:wght@300;400;800&family=Playfair+Display:ital,wght@0,900;1,900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #ff2d75;
+            --accent-bright: #ff6096;
+            --bg: #000000;
+            --glass-border: rgba(255, 255, 255, 0.15);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            background: var(--bg); 
+            color: #fff; 
+            font-family: 'Inter', sans-serif; 
+            overflow: hidden; 
+            height: 100dvh;
+            width: 100vw;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: fixed;
+            touch-action: none;
+        }
+
+        /* Brighter Snowy Matrix */
+        #matrix-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+            opacity: 1; /* Full opacity for pure black background */
+        }
+        #sparkle-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        #dev-trigger {
+            position: fixed;
+            top: 0; left: 0;
+            width: 80px; height: 80px;
+            z-index: 9999;
+        }
+
+        /* Intro Overlay */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            padding: 20px;
+        }
+
+        #countdown {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(5rem, 20vw, 12rem);
+            font-weight: 900;
+            color: var(--accent);
+            text-shadow: 0 0 40px var(--accent), 0 0 80px rgba(255, 45, 117, 0.3);
+            margin-bottom: 2rem;
+        }
+
+        .btn-open {
+            padding: 1.2rem 3rem;
+            font-size: 1.1rem;
+            font-weight: 800;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            background: transparent;
+            border: 2px solid var(--accent);
+            color: var(--accent);
+            border-radius: 100px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(255, 45, 117, 0.4);
+            display: none;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(255, 45, 117, 0.4); }
+            50% { transform: scale(1.05); box-shadow: 0 0 40px rgba(255, 45, 117, 0.7); }
+        }
+
+        /* Main Content */
+        #main-stage {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            height: 100dvh;
+            z-index: 10;
+            opacity: 0;
+            transition: opacity 1s ease;
+            padding: env(safe-area-inset-top, 20px) 0 env(safe-area-inset-bottom, 20px);
+        }
+
+        .card-wrapper {
+            perspective: 2000px;
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        .card {
+            width: clamp(280px, 85vw, 380px);
+            height: clamp(400px, 65vh, 520px);
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+        }
+
+        .card.open { transform: rotateY(-150deg); }
+
+        .card-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            padding: 2.5rem;
+            box-shadow: 0 30px 70px rgba(0,0,0,0.8);
+            border: 1px solid var(--glass-border);
+        }
+
+        .card-front {
+            background: linear-gradient(145deg, #1a1a1a, #000000);
+            z-index: 2;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .card-front::before {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(255, 45, 117, 0.1) 0%, transparent 70%);
+            animation: rotate 10s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .card-front h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.8rem, 8vw, 2.5rem);
+            color: var(--accent);
+            text-align: center;
+            margin-top: 1.5rem;
+            text-shadow: 0 0 20px rgba(255, 45, 117, 0.8);
+            position: relative;
+            z-index: 1;
+        }
+
+        .card-inside {
+            background: #fff;
+            color: #1a1a1a;
+            transform: rotateY(180deg);
+            z-index: 1;
+            text-align: center;
+            overflow-y: auto;
+            padding: 3.5rem 2rem 2.5rem;
+            justify-content: flex-start;
+            align-items: center;
+        }
+
+        .card-inside h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.6rem, 7vw, 2rem);
+            color: var(--accent);
+            margin-bottom: 1.5rem;
+            width: 100%;
+        }
+
+        .card-inside p {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(1.2rem, 5vw, 1.5rem);
+            line-height: 1.6;
+            font-style: italic;
+            color: #222;
+        }
+
+        /* Infinite Gallery */
+        .gallery-container {
+            width: 100vw;
+            height: clamp(160px, 28vh, 260px);
+            overflow: hidden;
+            position: relative;
+            mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+            margin-top: auto;
+            background: rgba(0,0,0,0.4);
+            border-top: 1px solid rgba(255, 45, 117, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .gallery-track {
+            display: flex;
+            gap: 25px;
+            width: max-content;
+            animation: scroll 45s linear infinite;
+            padding: 25px;
+            align-items: center;
+        }
+
+        .gallery-item {
+            width: clamp(130px, 22vh, 220px);
+            height: clamp(130px, 22vh, 220px);
+            border-radius: 20px;
+            object-fit: cover;
+            border: 4px solid #fff;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.7);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+        }
+
+        .gallery-item:hover {
+            transform: scale(1.1) translateY(-10px) rotate(3deg);
+            border-color: var(--accent);
+            z-index: 10;
+        }
+
+        @keyframes scroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-33.3333%); }
+        }
+
+        /* Responsive Overrides */
+        @media (min-width: 768px) {
+            .card {
+                width: 420px;
+                height: 580px;
+            }
+            .gallery-container {
+                height: 320px;
+            }
+            .gallery-item {
+                width: 260px;
+                height: 260px;
+            }
+            .gallery-track {
+                gap: 40px;
+                padding: 30px;
+            }
+        }
+
+        @media (min-width: 1200px) {
+            .card {
+                width: 480px;
+                height: 650px;
+            }
+            .gallery-container {
+                height: 380px;
+            }
+            .gallery-item {
+                width: 320px;
+                height: 320px;
+            }
+            .card-face {
+                padding: 3.5rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            #countdown { font-size: 6rem; }
+            .card-face { padding: 1.8rem; }
+            .card-inside { padding: 3rem 1.2rem 2rem; }
+            .card-inside h3 { font-size: 1.5rem; }
+            .card-inside p { font-size: 1.1rem; }
+            .gallery-track { gap: 15px; padding: 15px; }
+        }
+
+        @media (max-height: 700px) {
+            #main-stage { padding: 10px 0; }
+            .card { height: clamp(320px, 60vh, 420px); }
+            .gallery-container { height: clamp(120px, 20vh, 180px); }
+            .gallery-item { width: clamp(100px, 18vh, 150px); height: clamp(100px, 18vh, 150px); }
+        }
+
+        /* Dev Panel */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.96);
+            z-index: 10000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(20px);
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: #111;
+            padding: 2rem;
+            border-radius: 25px;
+            border: 1px solid var(--accent);
+            width: 100%;
+            max-width: 480px;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .input-group { margin-bottom: 1.2rem; }
+        .input-group label { display: block; font-size: 0.75rem; color: #777; text-transform: uppercase; margin-bottom: 0.5rem; }
+        .input-group input, .input-group textarea {
+            width: 100%; padding: 0.8rem; background: #1a1a1a; border: 1px solid #333; color: #fff; border-radius: 10px;
+        }
+
+        .btn-save { width: 100%; padding: 1rem; background: var(--accent); border: none; color: #fff; border-radius: 10px; font-weight: 800; cursor: pointer; }
+        .btn-save:disabled { opacity: 0.5; cursor: wait; }
+    </style>
+</head>
+<body>
+
+    <canvas id="matrix-canvas"></canvas>
+    <canvas id="sparkle-canvas"></canvas>
+    <div id="dev-trigger"></div>
+
+    <div id="intro" class="overlay">
+        <div id="countdown">3</div>
+        <button class="btn-open" id="btn-open">Open Surprise 🎁</button>
+    </div>
+
+    <div id="main-stage">
+        <div class="card-wrapper">
+            <div class="card" id="bday-card">
+                <div class="card-face card-front">
+                    <div style="font-size: 4rem;">✨</div>
+                    <h2 id="ui-name-front">Happy Birthday My Soulmate</h2>
+                    <p style="opacity: 0.5; margin-top: 1rem; font-size: 0.7rem; letter-spacing: 2px;">TAP TO OPEN</p>
+                </div>
+                <div class="card-face card-inside">
+                    <h3 id="ui-name-inside">Happy Birthday ANU 🎉</h3>
+                    <p id="ui-message">Wishing you a year filled with love, laughter, and blessings.</p>
+                </div>
+            </div>
+        </div>
+        <div class="gallery-container">
+            <div class="gallery-track" id="gallery-track"></div>
+        </div>
+    </div>
+
+    <div id="dev-modal" class="modal">
+        <div class="modal-content">
+            <h2 style="color: var(--accent); margin-bottom: 1.5rem; font-family: 'Playfair Display', serif;">Magic Control</h2>
+            <div id="login-section">
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="dev-pass" placeholder="Enter Password">
+                </div>
+                <button class="btn-save" onclick="checkPass()">Login</button>
+            </div>
+            <div id="dev-fields" style="display: none;">
+                <div class="input-group"><label>Name</label><input type="text" id="dev-name"></div>
+                <div class="input-group"><label>Message</label><textarea id="dev-msg" rows="3"></textarea></div>
+                <div class="input-group"><label>Photos</label><input type="file" id="dev-photos" multiple accept="image/*"></div>
+                <div class="input-group"><label>Music (MP3)</label><input type="file" id="dev-music" accept="audio/mpeg"></div>
+                <button class="btn-save" id="btn-apply" onclick="saveSettings()">Apply Magic ✨</button>
+            </div>
+            <button onclick="closeDev()" style="background:transparent; border:none; color:#555; width:100%; margin-top:1rem; cursor:pointer;">Close</button>
+        </div>
+    </div>
+
+    <audio id="bg-music" loop></audio>
+
+    <script>
+        // --- Database Logic (IndexedDB) ---
+        // This replaces localStorage to avoid the "QuotaExceededError"
+        const DB_NAME = 'BirthdayDB_Final';
+        const STORE_NAME = 'config';
+
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, 1);
+                request.onupgradeneeded = e => e.target.result.createObjectStore(STORE_NAME);
+                request.onsuccess = e => resolve(e.target.result);
+                request.onerror = e => reject(e.target.error);
+            });
+        }
+
+        async function saveToDB(data) {
+            const db = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).put(data, 'current');
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function loadFromDB() {
+            const db = await openDB();
+            return new Promise((resolve) => {
+                const request = db.transaction(STORE_NAME).objectStore(STORE_NAME).get('current');
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => resolve(null);
+            });
+        }
+
+        // --- State ---
+        let config = {
+            name: "ANU",
+            message: "Wishing you a year filled with love, laughter, and blessings.\nMay every moment today be as special as you are.",
+            photos: [
+                "./pics/1.JPG", "./pics/2.JPG", "./pics/3.JPG", "./pics/4.JPG", "./pics/5.JPG", "./pics/6.JPG",
+                "./pics/7.PNG", "./pics/8.JPG", "./pics/9.JPG", "./pics/10.JPG", "./pics/11.JPG", "./pics/12.JPG", "./pics/13.JPG"
+            ],
+            music: "music.mp3"
+        };
+
+        // --- Matrix ---
+        const mCanvas = document.getElementById('matrix-canvas');
+        const mCtx = mCanvas.getContext('2d');
+        let matrixInterval;
+
+        function initMatrix() {
+            mCanvas.width = window.innerWidth;
+            mCanvas.height = window.innerHeight;
+            const fontSize = 14; // Even smaller for more density
+            const columns = Math.floor(mCanvas.width / fontSize);
+            const drops = Array(columns).fill(1).map(() => Math.random() * -100); // Staggered start
+            const chars = `HAPPYBIRTHDAY${config.name.toUpperCase()}`.split("");
+            
+            function draw() {
+                mCtx.fillStyle = "rgba(0,0,0,0.12)"; // Slightly longer trails
+                mCtx.fillRect(0,0,mCanvas.width, mCanvas.height);
+                
+                mCtx.font = `bold ${fontSize}px monospace`;
+                
+                drops.forEach((y, i) => {
+                    const text = chars[Math.floor(Math.random()*chars.length)];
+                    
+                    // Ultra Bright Pink Glow
+                    mCtx.shadowBlur = 20;
+                    mCtx.shadowColor = "#ff2d75";
+                    mCtx.fillStyle = "#ff2d75";
+                    
+                    mCtx.fillText(text, i*fontSize, y*fontSize);
+                    
+                    mCtx.shadowBlur = 0;
+                    
+                    if(y*fontSize > mCanvas.height && Math.random() > 0.975) drops[i] = 0;
+                    drops[i]++;
+                });
+            }
+            if(matrixInterval) clearInterval(matrixInterval);
+            matrixInterval = setInterval(draw, 30); // Faster
+        }
+
+        // --- Sparkles ---
+        const sCanvas = document.getElementById('sparkle-canvas');
+        const sCtx = sCanvas.getContext('2d');
+        let particles = [];
+        sCanvas.width = window.innerWidth;
+        sCanvas.height = window.innerHeight;
+
+        class Particle {
+            constructor(x, y) {
+                this.x = x; this.y = y;
+                this.size = Math.random() * 3 + 1;
+                this.speedX = Math.random() * 2 - 1;
+                this.speedY = Math.random() * 2 - 1;
+                this.color = `hsl(${Math.random()*60 + 330}, 100%, 75%)`;
+                this.life = 1;
+            }
+            update() { this.x += this.speedX; this.y += this.speedY; this.life -= 0.02; }
+            draw() {
+                sCtx.fillStyle = this.color;
+                sCtx.globalAlpha = this.life;
+                sCtx.beginPath(); sCtx.arc(this.x, this.y, this.size, 0, Math.PI*2); sCtx.fill();
+            }
+        }
+
+        function handleParticles() {
+            sCtx.clearRect(0,0,sCanvas.width, sCanvas.height);
+            particles.forEach((p, i) => {
+                p.update(); p.draw();
+                if(p.life <= 0) particles.splice(i, 1);
+            });
+            requestAnimationFrame(handleParticles);
+        }
+        handleParticles();
+
+        window.addEventListener('mousemove', e => { for(let i=0; i<2; i++) particles.push(new Particle(e.clientX, e.clientY)); });
+        window.addEventListener('touchmove', e => { for(let i=0; i<3; i++) particles.push(new Particle(e.touches[0].clientX, e.touches[0].clientY)); }, {passive:true});
+
+        // --- App Logic ---
+        async function startApp() {
+            // CRITICAL: Cleanup old localStorage data that is causing the error
+            try {
+                localStorage.removeItem('bday_v5_final');
+                localStorage.removeItem('bday_config');
+                localStorage.removeItem('bday_surprise_v2');
+                localStorage.removeItem('bday_v3');
+                localStorage.removeItem('bday_v4_final');
+            } catch(e) {}
+
+            const saved = await loadFromDB();
+            if (saved) config = saved;
+            updateUI();
+            initMatrix();
+        }
+
+        function updateUI() {
+            document.getElementById('ui-name-front').innerText = `Happy Birthday ${config.name}`;
+            document.getElementById('ui-name-inside').innerText = `Happy Birthday ${config.name} 🎉`;
+            document.getElementById('ui-message').innerHTML = config.message.replace(/\n/g, '<br>');
+            
+            const track = document.getElementById('gallery-track');
+            track.innerHTML = "";
+            const items = [...config.photos, ...config.photos, ...config.photos];
+            items.forEach(src => {
+                const img = document.createElement('img');
+                img.className = 'gallery-item';
+                img.referrerPolicy = "no-referrer";
+                
+                // In Vite, files in /public are served at the root /
+                // We try the absolute path first
+                const absolutePath = src.startsWith('/') ? src : '/' + src;
+                img.src = absolutePath;
+                
+                img.onerror = () => {
+                    console.error(`[Gallery Error] Failed to load: ${img.src}`);
+                    // If absolute fails, try relative as a last resort
+                    if (img.src.startsWith(window.location.origin + '/')) {
+                        const relative = src.startsWith('/') ? src.substring(1) : src;
+                        if (img.getAttribute('src') !== relative) {
+                            console.log(`[Gallery Retry] Trying relative path: ${relative}`);
+                            img.src = relative;
+                        }
+                    }
+                };
+                track.appendChild(img);
+            });
+            
+            const audio = document.getElementById('bg-music');
+            const musicPath = config.music.startsWith('/') ? config.music : '/' + config.music;
+            audio.src = musicPath;
+            audio.onerror = () => {
+                console.error(`[Music Error] Failed to load: ${audio.src}`);
+                if (audio.src.startsWith(window.location.origin + '/')) {
+                    const relative = config.music.startsWith('/') ? config.music.substring(1) : config.music;
+                    audio.src = relative;
+                }
+            };
+        }
+
+        // Countdown
+        let count = 3;
+        const timer = setInterval(() => {
+            count--;
+            if(count > 0) document.getElementById('countdown').innerText = count;
+            else {
+                clearInterval(timer);
+                document.getElementById('countdown').style.display = 'none';
+                document.getElementById('btn-open').style.display = 'block';
+            }
+        }, 1000);
+
+        document.getElementById('btn-open').onclick = () => {
+            document.getElementById('intro').style.transform = 'translateY(-100%)';
+            document.getElementById('main-stage').style.display = 'flex';
+            setTimeout(() => document.getElementById('main-stage').style.opacity = '1', 100);
+            document.getElementById('bg-music').play().catch(() => {});
+        };
+
+        document.getElementById('bday-card').onclick = function() { this.classList.toggle('open'); };
+
+        // Dev Mode
+        let taps = 0, lastTap = 0;
+        document.getElementById('dev-trigger').onclick = () => {
+            const now = Date.now();
+            if (now - lastTap < 500) taps++; else taps = 1;
+            lastTap = now;
+            if(taps >= 10) document.getElementById('dev-modal').style.display = 'flex';
+        };
+
+        function closeDev() { document.getElementById('dev-modal').style.display = 'none'; }
+        function checkPass() {
+            if(document.getElementById('dev-pass').value === '12345678910') {
+                document.getElementById('dev-fields').style.display = 'block';
+                document.getElementById('login-section').style.display = 'none';
+                document.getElementById('dev-name').value = config.name;
+                document.getElementById('dev-msg').value = config.message;
+            } else alert('Wrong Password');
+        }
+
+        async function saveSettings() {
+            const btn = document.getElementById('btn-apply');
+            btn.disabled = true; btn.innerText = "Applying Magic... ✨";
+
+            try {
+                config.name = document.getElementById('dev-name').value || config.name;
+                config.message = document.getElementById('dev-msg').value || config.message;
+
+                const photoFiles = document.getElementById('dev-photos').files;
+                if(photoFiles.length > 0) {
+                    const promises = Array.from(photoFiles).map(f => new Promise(res => {
+                        const r = new FileReader(); r.onload = e => res(e.target.result); r.readAsDataURL(f);
+                    }));
+                    config.photos = await Promise.all(promises);
+                }
+
+                const musicFile = document.getElementById('dev-music').files[0];
+                if(musicFile) {
+                    config.music = await new Promise(res => {
+                        const r = new FileReader(); r.onload = e => res(e.target.result); r.readAsDataURL(musicFile);
+                    });
+                }
+
+                // Save to IndexedDB instead of localStorage
+                await saveToDB(config);
+                
+                updateUI();
+                initMatrix();
+                alert('Magic Applied! ✨');
+                location.reload();
+            } catch(e) {
+                alert('Error applying magic. The files might be too large even for the database.');
+                console.error(e);
+            } finally {
+                btn.disabled = false; btn.innerText = "Apply Magic ✨";
+            }
+        }
+
+        startApp();
+        window.addEventListener('resize', () => { initMatrix(); sCanvas.width = window.innerWidth; sCanvas.height = window.innerHeight; });
+    </script>
+</body>
+</html>
